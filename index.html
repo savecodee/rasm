@@ -34,13 +34,14 @@ button:disabled{opacity:.4;cursor:default}
 #fabs button.solid{background:var(--accent)}
 #tgl.on{background:var(--accent);color:#1a120c;border-color:var(--accent)}
 body.fs #fabs #fsbtn,body.fs #fabs #share{display:none}
-#stat{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));background:#241f18ee;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:#a89b8a;pointer-events:none}
+#stat{font-size:12px;color:var(--muted);text-align:center;padding:2px 0}
 #stat.ok::before,#stat.off::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px}
 #stat.ok::before{background:#5fcf80}#stat.off::before{background:#e25b2a}
-body.fs #stat,body.fs #zoomhud{display:none}
-#zoomhud{left:calc(10px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom))}
-#zoomhud button{background:#241f18ee}
-#zoomhud .pct{min-width:58px;text-align:center;font-size:13px;color:#a89b8a;background:#241f18ee;border:1px solid var(--line);border-radius:12px;height:44px;line-height:42px}
+#dot{position:absolute;z-index:4;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:10px;height:10px;border-radius:50%;background:#5fcf80;box-shadow:0 0 0 2px #fff8;pointer-events:none}
+#dot.off{background:#e25b2a}
+body.fs #dot{display:none}
+.zoomrow{display:grid;grid-template-columns:44px 1fr 44px 1fr;gap:6px;align-items:center}
+.zoomrow .pct{text-align:center;font-size:13px;color:var(--muted);background:#1c1814;border:1px solid var(--line);border-radius:12px;height:44px;line-height:42px}
 #toast{left:50%;transform:translateX(-50%);bottom:80px;background:#e25b2a;color:#1a120c;border-radius:999px;padding:8px 16px;font-weight:700;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center;z-index:40}
 #toast.on{opacity:1}
 /* drawer */
@@ -75,7 +76,7 @@ a.back{color:var(--muted);text-decoration:none;font-size:13px;text-align:center;
 </head>
 <body>
 <div class="grow"><canvas id="c"></canvas>
-  <div class="hud off" id="stat">...</div>
+  <i id="dot" class="off" aria-hidden="true"></i>
   <div class="hud" id="fabs">
     <button type="button" id="tgl" aria-label="الأدوات" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>أدوات</span></button>
     <button type="button" id="fsbtn" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -86,6 +87,7 @@ a.back{color:var(--muted);text-decoration:none;font-size:13px;text-align:center;
   <button type="button" id="share" class="solid" aria-label="مشاركة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></svg><span>مشاركة</span></button>
   <button type="button" id="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>تثبيت التطبيق</span></button>
     </section>
+    <div id="stat" class="off">...</div>
     <section><h2>الأدوات</h2><div class="grid">
       <button type="button" data-tool="select">تحديد</button>
       <button type="button" data-tool="pen" class="on">قلم</button>
@@ -101,6 +103,9 @@ a.back{color:var(--muted);text-decoration:none;font-size:13px;text-align:center;
     <section class="row2" id="ur">
       <button type="button" id="undo">تراجع</button>
       <button type="button" id="redo">إعادة</button>
+    </section>
+    <section><h2>التقريب</h2>
+  <div class="zoomrow" id="zoomhud"><button type="button" id="zo" aria-label="تصغير">&minus;</button><span class="pct" id="pct">100%</span><button type="button" id="zi" aria-label="تكبير">+</button><button type="button" id="fit">الكل</button></div>
     </section>
     <section><h2>السُمك واللون</h2>
       <input id="size" type="range" min="1" max="40" value="5" aria-label="السُمك">
@@ -121,7 +126,6 @@ a.back{color:var(--muted);text-decoration:none;font-size:13px;text-align:center;
     <button type="button" id="s-layer">للطبقة النشطة</button>
     <button type="button" id="s-del">حذف</button>
   </div>
-  <div class="hud" id="zoomhud"><button type="button" id="zo" aria-label="تصغير">&minus;</button><span class="pct" id="pct">100%</span><button type="button" id="zi" aria-label="تكبير">+</button><button type="button" id="fit">الكل</button></div>
   <div class="hud" id="txtbox"><textarea id="txt" placeholder="اكتب النص"></textarea><div class="r"><button type="button" id="txt-cancel">إلغاء</button><button type="button" id="txt-ok" class="solid">تم</button></div></div>
   <div class="hud" id="toast"></div>
 </div>
@@ -202,7 +206,7 @@ function applyOps(ops){ops.forEach(function(o){
 var polling=false;
 function poll(){if(polling)return;polling=true;
  fetch(API+"?room=rasm-"+room+"&peer="+peer+"&name=rasm&since=1&updatesSince="+cur).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){ok=true;peers=Math.max(1,(d.peers||[]).length);var any=false;(d.updates||[]).forEach(function(u){if(u.id>cur)cur=u.id;if(u.from!==peer&&u.payload&&u.payload.ops){applyOps(u.payload.ops);any=true}});if(any)save();setStat();polling=false;setTimeout(poll,document.hidden?3000:800)}).catch(function(){ok=false;setStat();polling=false;setTimeout(poll,3000)})}
-function setStat(){var e=$("#stat");e.className="hud "+(ok?"ok":"off");e.textContent=ok?(peers>1?"متصل · "+peers+" على اللوحة":"متصل · شارك الرابط"):(navigator.onLine===false?"أوفلاين · هيتزامن لما النت يرجع":"بدون اتصال · محفوظ هنا")}
+function setStat(){var e=$("#stat");e.className=ok?"ok":"off";$("#dot").className=ok?"":"off";e.textContent=ok?(peers>1?"متصل · "+peers+" على اللوحة":"متصل · شارك الرابط"):(navigator.onLine===false?"أوفلاين · هيتزامن لما النت يرجع":"بدون اتصال · محفوظ هنا")}
 window.addEventListener("online",function(){setStat();if(!polling)poll()});window.addEventListener("offline",setStat);
 
 /* rendering */
@@ -431,7 +435,9 @@ function setColor(c){color=c;$("#custom").value=/^#[0-9a-f]{6}$/i.test(c)?c:"#1a
 $("#custom").oninput=function(){color=this.value;document.querySelectorAll(".sw").forEach(function(x){x.classList.remove("on")})};
 $("#custom").onchange=function(){if(tool==="select")recolor(this.value)};
 var tt=0;function toast(m){var e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){e.classList.remove("on")},2600)}
-$("#share").onclick=function(){var u=location.href;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){toast("اتنسخ رابط اللوحة")},function(){prompt("انسخ الرابط",u)})}else{prompt("انسخ الرابط",u)}};
+$("#share").onclick=function(){var u=location.origin+location.pathname+"#r="+room;
+ function cp(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){toast("اتنسخ رابط اللوحة")},function(){prompt("انسخ الرابط",u)})}else{prompt("انسخ الرابط",u)}}
+ if(navigator.share&&window.matchMedia&&matchMedia("(pointer:coarse)").matches){navigator.share({title:"رسم",text:"تعالى نرسم على نفس اللوحة",url:u}).catch(function(e){if(e&&e.name!=="AbortError")cp()})}else cp()};
 $("#newroom").onclick=function(){if(!confirm("تفتح لوحة جديدة فاضية؟ اللوحة الحالية هتفضل محفوظة برابطها."))return;localStorage.setItem("rasm.last",uid(8));location.hash="";location.reload()};
 $("#save").onclick=function(){if(!objs.length){toast("اللوحة فاضية");return}var x=allBox(objs),a=x[0],b=x[1],c=x[2],d=x[3];
  var pad=40,sc=Math.min(1,4096/(c-a+pad*2),4096/(d-b+pad*2));sc=Math.max(sc,.05);var cw=Math.ceil((c-a+pad*2)*sc),ch=Math.ceil((d-b+pad*2)*sc);var o=document.createElement("canvas");o.width=cw;o.height=ch;var g=o.getContext("2d");g.fillStyle="#f6f1e7";g.fillRect(0,0,cw,ch);g.setTransform(sc,0,0,sc,(-a+pad)*sc,(-b+pad)*sc);
